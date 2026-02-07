@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.tailwindcss.com 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; media-src 'self' blob:;">
+  <title>Screen & Webcam Recorder</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            dark: {
+              primary: '#1a1a2e',
+              secondary: '#16213e',
+              tertiary: '#0f3460',
+              card: '#1e2746',
+              hover: '#253256'
+            },
+            accent: {
+              primary: '#e94560',
+              secondary: '#0f4c75',
+              success: '#00d26a'
+            },
+            border: '#2d3a5f'
+          }
+        }
+      }
+    }
+  </script>
+  <style type="text/tailwindcss">
+    @layer utilities {
+      .scrollbar-thin::-webkit-scrollbar { width: 6px; }
+      .scrollbar-thin::-webkit-scrollbar-track { background: #16213e; border-radius: 3px; }
+      .scrollbar-thin::-webkit-scrollbar-thumb { background: #2d3a5f; border-radius: 3px; }
+    }
+  </style>
+</head>
+<body class="bg-gradient-to-br from-dark-primary to-dark-secondary text-gray-100 min-h-screen font-sans antialiased">
+  <div class="flex flex-col min-h-screen max-w-6xl mx-auto p-6">
+
+    <header class="flex justify-between items-center p-4 bg-dark-card rounded-xl mb-6 shadow-lg">
+      <h1 class="text-2xl font-semibold bg-gradient-to-r from-accent-primary to-red-400 bg-clip-text text-transparent">Screen & Webcam Recorder</h1>
+      <div id="timer" class="font-mono text-3xl font-bold text-gray-400 bg-dark-secondary px-5 py-2 rounded-lg min-w-[120px] text-center">00:00</div>
+    </header>
+
+    <main class="grid grid-cols-[1fr_320px] gap-6 flex-1">
+
+      <section id="sourcesSection" class="bg-dark-card rounded-xl p-5 shadow-lg">
+        <div class="flex justify-between items-center mb-4 pb-3 border-b border-border">
+          <h2 class="text-lg font-semibold">Select Screen or Window</h2>
+          <button id="refreshSourcesBtn" class="flex items-center gap-2 px-4 py-2 bg-dark-tertiary hover:bg-accent-secondary text-gray-100 rounded-lg transition-all">
+            <span>↻</span> Refresh
+          </button>
+        </div>
+        <div id="sourcesGrid" class="grid grid-cols-[repeat(auto-fill,minmax(200px,1fr))] gap-4 max-h-[450px] overflow-y-auto scrollbar-thin pr-2">
+          <div id="sourcesLoading" class="flex flex-col items-center justify-center p-12 gap-4 text-gray-400 col-span-full">
+            <div class="w-9 h-9 border-3 border-border border-t-accent-primary rounded-full animate-spin"></div>
+            <span>Loading sources...</span>
+          </div>
+        </div>
+        <p id="noSourcesMessage" class="hidden text-center p-12 text-gray-500">No capture sources available. Please ensure screen recording permission is granted.</p>
+      </section>
+
+      <section id="screenPreviewSection" class="hidden bg-dark-card rounded-xl p-5 shadow-lg flex-col">
+        <div class="flex justify-between items-center mb-4 pb-3 border-b border-accent-primary">
+          <h2 class="text-lg font-semibold text-accent-primary">🔴 Recording Preview</h2>
+          <span class="flex items-center gap-1.5 px-3 py-1 bg-accent-primary text-white text-xs font-bold tracking-wider rounded animate-pulse">
+            <span class="w-2 h-2 bg-white rounded-full"></span>LIVE
+          </span>
+        </div>
+        <div class="flex-1 min-h-[400px] bg-black rounded-lg overflow-hidden flex items-center justify-center">
+          <video id="screenPreview" class="w-full h-full object-contain bg-black" autoplay muted playsinline></video>
+        </div>
+      </section>
+
+      <section class="bg-dark-card rounded-xl p-5 shadow-lg flex flex-col">
+        <div class="flex justify-between items-center mb-4 pb-3 border-b border-border">
+          <h2 class="text-lg font-semibold">Webcam Preview</h2>
+          <label class="flex items-center gap-2.5 cursor-pointer">
+            <input type="checkbox" id="webcamToggle" class="peer sr-only">
+            <div class="relative w-12 h-6 bg-dark-secondary rounded-full peer-checked:bg-accent-primary transition-colors after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:w-5 after:h-5 after:bg-gray-400 after:rounded-full after:transition-all peer-checked:after:translate-x-6 peer-checked:after:bg-white"></div>
+            <span class="text-sm text-gray-400">Enable Webcam</span>
+          </label>
+        </div>
+        <div class="relative flex-1 min-h-[240px] bg-dark-secondary rounded-lg overflow-hidden">
+          <video id="webcamPreview" class="hidden w-full h-full object-cover" autoplay muted playsinline></video>
+          <div id="webcamPlaceholder" class="absolute inset-0 flex flex-col items-center justify-center gap-3 text-gray-500">
+            <span class="text-5xl opacity-50">📷</span>
+            <span>Webcam Off</span>
+          </div>
+          <p id="webcamError" class="hidden absolute bottom-3 left-3 right-3 p-2.5 bg-red-600/90 rounded-lg text-sm text-center"></p>
+        </div>
+      </section>
+    </main>
+
+    <footer class="flex items-center justify-between p-5 bg-dark-card rounded-xl mt-6 shadow-lg">
+      <div class="flex items-center gap-2">
+        <span class="text-gray-500 text-sm">Selected:</span>
+        <span id="selectedSourceName" class="font-medium max-w-[200px] truncate">None</span>
+      </div>
+      <div class="flex gap-3">
+        <button id="startRecordingBtn" disabled class="flex items-center gap-2 px-7 py-3.5 bg-accent-primary hover:bg-red-700 disabled:opacity-50 disabled:cursor-not-allowed text-white font-medium rounded-lg transition-all shadow-md hover:shadow-lg hover:-translate-y-0.5">
+          <span>⏺</span> Start Recording
+        </button>
+        <button id="stopRecordingBtn" class="hidden items-center gap-2 px-7 py-3.5 bg-red-600 hover:bg-red-700 text-white font-medium rounded-lg transition-all">
+          <span>⏹</span> Stop Recording
+        </button>
+      </div>
+      <div id="recordingIndicator" class="hidden items-center gap-2 text-accent-primary font-medium">
+        <span class="w-3 h-3 bg-accent-primary rounded-full animate-ping"></span>
+        <span>Recording</span>
+      </div>
+    </footer>
+
+    <div id="completeModal" class="hidden fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center z-50">
+      <div class="bg-dark-card p-10 rounded-2xl text-center max-w-md w-11/12 shadow-2xl animate-[modal-in_0.3s_ease]">
+        <div class="text-6xl mb-5">✅</div>
+        <h2 class="text-xl font-semibold mb-3">Recording Complete!</h2>
+        <p id="sessionInfo" class="text-gray-400 mb-6"></p>
+        <div class="flex gap-3 justify-center">
+          <button id="openFolderBtn" class="flex items-center gap-2 px-5 py-2.5 bg-accent-primary hover:bg-red-700 text-white rounded-lg transition-all">
+            <span>📁</span> Open Folder
+          </button>
+          <button id="newRecordingBtn" class="flex items-center gap-2 px-5 py-2.5 bg-dark-tertiary hover:bg-accent-secondary text-gray-100 rounded-lg transition-all">
+            <span>➕</span> New Recording
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div id="errorToast" class="hidden fixed bottom-6 right-6 flex items-center gap-3 px-5 py-4 bg-dark-card border-l-4 border-yellow-500 rounded-lg shadow-2xl z-50 max-w-sm animate-[slide-in_0.3s_ease]">
+      <span class="text-2xl">⚠️</span>
+      <span id="errorMessage" class="flex-1 text-sm"></span>
+      <button id="toastClose" class="text-gray-500 hover:text-white text-2xl leading-none">×</button>
+    </div>
+  </div>
+
+  <style>
+    @keyframes modal-in { from { opacity: 0; transform: scale(0.9); } to { opacity: 1; transform: scale(1); } }
+    @keyframes slide-in { from { opacity: 0; transform: translateX(100%); } to { opacity: 1; transform: translateX(0); } }
+    .timer-recording { color: #e94560; animation: pulse 1s infinite; }
+    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.7; } }
+    .source-card { position: relative; background: #16213e; border: 2px solid transparent; border-radius: 0.5rem; cursor: pointer; overflow: hidden; transition: all 0.2s; }
+    .source-card:hover { background: #253256; border-color: #2d3a5f; transform: translateY(-2px); box-shadow: 0 10px 15px -3px rgba(0,0,0,0.3); }
+    .source-card.selected { border-color: #e94560; box-shadow: 0 0 0 3px rgba(233,69,96,0.2); }
+    .source-card.selected::after { content: '✓'; position: absolute; top: 0.5rem; right: 0.5rem; width: 1.5rem; height: 1.5rem; background: #e94560; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 0.75rem; font-weight: bold; }
+    .source-thumbnail { width: 100%; aspect-ratio: 16/9; object-fit: cover; }
+    .source-name { padding: 0.625rem; font-size: 0.875rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .source-type { position: absolute; top: 0.5rem; left: 0.5rem; padding: 0.25rem 0.5rem; background: rgba(0,0,0,0.7); border-radius: 0.25rem; font-size: 10px; text-transform: uppercase; color: #9ca3af; }
+    #webcamPreview.active { display: block; }
+  </style>
+
+  <script src="ui.js"></script>
+</body>
+</html>
