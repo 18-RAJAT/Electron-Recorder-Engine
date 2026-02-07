@@ -1,0 +1,35 @@
+{
+  "name": "screen-webcam-recorder",
+  "version": "1.0.0",
+  "description": "Production-ready Electron desktop application for screen and webcam recording",
+  "main": "dist/main/main.js",
+  "scripts": {
+    "build": "npm run build:main && npm run build:preload && npm run build:renderer && npm run copy:static",
+    "build:main": "tsc -p tsconfig.main.json",
+    "build:preload": "tsc -p tsconfig.preload.json",
+    "build:renderer": "esbuild src/renderer/ui.ts --bundle --outfile=dist/renderer/ui.js --platform=browser --target=es2020 --sourcemap",
+    "copy:static": "cp src/renderer/index.html dist/renderer/",
+    "start": "npm run build && electron .",
+    "dev": "npm run build && electron .",
+    "clean": "rm -rf dist"
+  },
+  "keywords": [
+    "electron",
+    "screen-recorder",
+    "webcam",
+    "desktop-capturer",
+    "mediarecorder"
+  ],
+  "author": "",
+  "license": "MIT",
+  "devDependencies": {
+    "@types/node": "^20.10.0",
+    "@types/uuid": "^9.0.7",
+    "esbuild": "^0.19.0",
+    "electron": "^28.0.0",
+    "typescript": "^5.3.0"
+  },
+  "dependencies": {
+    "uuid": "^9.0.1"
+  }
+}
